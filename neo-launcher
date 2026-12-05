@@ -1,0 +1,69 @@
+#!/bin/bash
+# Neo Launcher — abre la interfaz. Si hay una versión nueva del código, la prepara primero
+# (una sola vez, ~1 minuto). Cada versión se guarda con su propio nombre, así nunca hace
+# falta reemplazar un archivo que macOS no deja tocar.
+APP_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
+MACOS="$APP_DIR/Contents/MacOS"
+SRC="$HOME/NeoEngine/launcher-app/NeoLauncher.swift"
+LOGS="$HOME/NeoEngine/logs"
+LOG="$LOGS/neo-launcher-build.log"
+mkdir -p "$LOGS"
+
+notify() { /usr/bin/osascript -e "display notification \"$1\" with title \"Neo Launcher\"" >/dev/null 2>&1 & }
+alert() { /usr/bin/osascript -e "display alert \"$1\" message \"$2\" as critical" >/dev/null 2>&1; }
+
+# La interfaz ya preparada más reciente (NeoLauncherUI-<versión> o la original).
+latest() {
+    local f best=""
+    for f in "$MACOS"/NeoLauncherUI-* "$MACOS/NeoLauncherUI"; do
+        [ -x "$f" ] || continue
+        case "$f" in *.tmp) continue ;; esac
+        if [ -z "$best" ] || [ "$f" -nt "$best" ]; then best="$f"; fi
+    done
+    echo "$best"
+}
+
+BIN=""
+if [ -f "$SRC" ]; then
+    VER="$(/sbin/md5 -q "$SRC" 2>/dev/null | cut -c1-10)"
+    FAILED="$LOGS/.neo-launcher-fallo-$VER"
+    if [ -n "$VER" ]; then
+        BIN="$MACOS/NeoLauncherUI-$VER"
+        # Sin las herramientas de desarrollo de Apple no se puede compilar: se usa la versión ya
+        # preparada que viene dentro de la app (y no aparece el cartel de instalar herramientas).
+        if [ ! -x "$BIN" ] && ! /usr/bin/xcode-select -p >/dev/null 2>&1; then
+            BIN=""
+        elif [ ! -x "$BIN" ] && [ ! -f "$FAILED" ]; then
+            notify "Preparando la versión nueva (alrededor de 1 minuto, solo esta vez)…"
+            TMP="$(mktemp -d)"
+            if /usr/bin/xcrun --sdk macosx swiftc -O -swift-version 5 -parse-as-library \
+                   -target arm64-apple-macos13.0 "$SRC" -o "$TMP/NeoLauncherUI" > "$LOG" 2>&1 \
+               && /usr/bin/codesign --force --sign - "$TMP/NeoLauncherUI" >> "$LOG" 2>&1 \
+               && /bin/cp "$TMP/NeoLauncherUI" "$BIN.tmp" \
+               && { /bin/mv "$BIN.tmp" "$BIN" 2>>"$LOG" || /bin/cp "$BIN.tmp" "$BIN"; }; then
+                echo "NEO_BUILD_OK $VER" >> "$LOG"
+                # Borra versiones viejas (si macOS no deja, no pasa nada).
+                for f in "$MACOS"/NeoLauncherUI-* "$MACOS/NeoLauncherUI.new"; do
+                    [ "$f" = "$BIN" ] || /bin/rm -f "$f" 2>/dev/null
+                done
+                notify "Listo. Abriendo Neo Launcher."
+            else
+                echo "NEO_BUILD_FAIL $VER" >> "$LOG"
+                : > "$FAILED"
+                BIN=""
+                notify "No pude preparar la versión nueva; abro la anterior."
+            fi
+            /bin/rm -f "$MACOS/NeoLauncherUI-$VER.tmp" 2>/dev/null
+            /bin/rm -rf "$TMP"
+        fi
+    fi
+fi
+
+if [ -z "$BIN" ] || [ ! -x "$BIN" ]; then
+    BIN="$(latest)"
+fi
+if [ -z "$BIN" ]; then
+    alert "No pude abrir Neo Launcher" "El detalle quedó en NeoEngine/logs/neo-launcher-build.log"
+    exit 1
+fi
+exec "$BIN" "$@"
