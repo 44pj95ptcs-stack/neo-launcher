@@ -91,3 +91,5 @@ AppIcon.icns          Ícono de la app
 ## Cómo colaborar
 
 Podés reportar errores y mandar pull requests. Cuando reportes un error, adjuntá el informe de soporte: en la app, andá a **Ajustes › Ayuda › «Crear informe»**. Guarda un `.zip` con los registros, sin contraseñas. Revisá lo que contiene antes de publicarlo.
+
+Contacto: **neoengine.launcher@gmail.com**

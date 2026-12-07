@@ -24,7 +24,7 @@ The app's interface is in Spanish. In this guide, button names appear as they sh
 The first time you open the app, a 4-step wizard appears.
 
 1. **Python.** If your Mac doesn't have Apple's command line developer tools, the wizard downloads a portable Python (about 20 MB). You don't have to do anything.
-2. **Engine.** It comes inside the app and installs itself in 2 to 5 minutes.
+2. **Engine.** It comes inside the app and installs itself in 2 to 5 minutes. If your Mac doesn't have Apple's Rosetta 2 yet, macOS asks for your password to install it: Windows games need it.
 3. **D3DMetal.** Apple doesn't allow it to be redistributed, so each user downloads it:
    1. Use the wizard's link to open Apple's Game Porting Toolkit page and sign in with your Apple ID.
    2. Download **Game Porting Toolkit 3.0** (`Game_Porting_Toolkit_3.0.dmg`). This is the tested version. Version 4 hasn't been tested yet.
@@ -49,6 +49,9 @@ xattr -dr com.apple.quarantine "/Applications/Neo Launcher.app"
 
 Then open the app again.
 
+**«No pude crear la botella» (Couldn't create the bottle) or «código -11» while installing Steam.**
+Version 2.1 had a bug on macOS versions older than 27. Install 2.1.1 or newer: first quit Neo Launcher, delete the `NeoEngine` folder in your home folder and the app in Applications, then install it again.
+
 **The D3DMetal step fails.**
 - Make sure the file is Apple's original **Game Porting Toolkit 3.0** `.dmg`.
 - In Finder, eject any "Game Porting Toolkit" or "Evaluation environment" disks left over from earlier attempts, then choose the file again.
@@ -61,7 +64,7 @@ While it installs, the engine needs about four times the size of its file. Free 
 Wait a few minutes: Neo Launcher restarts it on its own. If it's still stuck after 15 minutes, quit Neo Launcher and open it again.
 
 **A game doesn't start.**
-Check its compatibility badge. Games with kernel-level anti-cheat don't work on a Mac. If it should work, go to **«Ajustes» › «Ayuda» › «Crear informe»** (Settings › Help › Create report) and open an issue with the `.zip` attached.
+Check its compatibility badge. Games with kernel-level anti-cheat don't work on a Mac. If it should work, go to **«Ajustes» › «Ayuda» › «Crear informe»** (Settings › Help › Create report) and open an issue with the `.zip` attached, or email it to neoengine.launcher@gmail.com.
 
 **The Mac slows down or freezes while playing.**
 On Macs with 8 GB of RAM, close browsers, Xcode and other heavy apps before you play.

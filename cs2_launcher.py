@@ -40,10 +40,10 @@ import time
 import unicodedata
 import urllib.parse
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 APP_NAME = "CS2 Launcher"
-VERSION = "2.1"
+VERSION = "2.1.1"
 CS2_APPID = "730"
 CS2_DIRNAME = "Counter-Strike Global Offensive"
 
@@ -4717,9 +4717,35 @@ def _drop_staged(p: Path) -> None:
         pass
 
 
+def rosetta_ready() -> bool:
+    """El motor es x86_64: en Apple Silicon necesita Rosetta 2, que macOS no trae instalado de fábrica."""
+    if not is_macos() or os.uname().machine != "arm64":
+        return True
+    rc, _out, _err = run(["/usr/bin/arch", "-x86_64", "/usr/bin/true"], timeout=30)
+    return rc == 0
+
+
+ROSETTA_MISSING = ("Falta Rosetta 2 de Apple, que hace falta para los juegos de Windows. Tocá el botón de nuevo "
+                   "y escribí tu contraseña cuando macOS la pida.")
+
+
+def ensure_rosetta(say: Any) -> bool:
+    """Instala Rosetta 2 si falta: macOS muestra su ventana para pedir la contraseña (sin Terminal)."""
+    if rosetta_ready():
+        return True
+    say("Instalando Rosetta 2 de Apple (macOS te va a pedir tu contraseña)…")
+    script = ('do shell script "/usr/sbin/softwareupdate --install-rosetta --agree-to-license" '
+              'with prompt "Neo Launcher necesita instalar Rosetta 2 de Apple para abrir juegos de Windows." '
+              'with administrator privileges')
+    run(["/usr/bin/osascript", "-e", script], timeout=1800)
+    return rosetta_ready()
+
+
 def setup_motor(archive: Path) -> int:
     """Instala el motor desde NeoEngine-motor.tar.xz (viene adentro de la app o lo elegís vos)."""
     j = _JobLog("setup-motor", "Motor de juegos", NEO_LOGS / "setup_motor.log")
+    if not ensure_rosetta(j.say):
+        return j.done(1, ROSETTA_MISSING)
     if not archive.is_file():
         return j.done(1, "No encuentro el archivo del motor: %s" % archive)
     need = archive.stat().st_size * 4 / 1e9 + 1
@@ -4779,6 +4805,8 @@ def setup_steam(cfg: Dict[str, Any], name: str = "cs2", open_after: bool = True)
     bottle = NEO_BOTTLES / name
     if not engine_root():
         return j.done(1, "Primero hay que instalar el motor.")
+    if not ensure_rosetta(j.say):
+        return j.done(1, ROSETTA_MISSING)
     if not is_bottle(bottle):
         j.say("Creando la botella de Windows (1 o 2 minutos)…")
         rc, out, err = run(["/bin/bash", str(script), "bottle", name], timeout=1800,
@@ -4902,6 +4930,7 @@ Cómo se instala
      Andá a Ajustes del Sistema › Privacidad y seguridad, bajá hasta el final y tocá «Abrir igual».
   3. Neo Launcher abre un asistente que, sin usar Terminal:
        • prepara Python si tu Mac no lo tiene,
+       • instala Rosetta 2 de Apple si falta (macOS te pide tu contraseña),
        • instala el motor (viene adentro de la app),
        • te lleva a la página de Apple para bajar «Game Porting Toolkit» (D3DMetal) y lo instala,
        • crea la botella de Windows e instala Steam.
@@ -4929,6 +4958,7 @@ How to install
      Go to System Settings › Privacy & Security, scroll to the bottom and click "Open Anyway".
   3. Neo Launcher opens a setup wizard that, without the Terminal:
        • prepares Python if your Mac doesn't have it,
+       • installs Apple's Rosetta 2 if it's missing (macOS asks for your password),
        • installs the engine (it comes inside the app),
        • takes you to Apple's page to download "Game Porting Toolkit" (D3DMetal) and installs it,
        • creates the Windows bottle and installs Steam.
@@ -5060,6 +5090,58 @@ def macho_too_new(root: Path, limit: Tuple[int, int] = MIN_MACOS) -> List[str]:
             if v and v > limit:
                 bad.append("%s (macOS %d.%d)" % (p.relative_to(root), v[0], v[1]))
     return sorted(bad)
+
+
+def _macho_weak_system_imports(p: Path) -> Set[str]:
+    """Funciones de macOS que un Mach-O importa como «débiles» (LC_DYLD_CHAINED_FIXUPS). Una función
+    del sistema queda débil cuando es más nueva que el macOS mínimo del programa: en un macOS anterior
+    vale NULL y llamarla cierra el programa (SIGSEGV)."""
+    out: Set[str] = set()
+    try:
+        d = p.read_bytes()
+        if d[:4] != b"\xcf\xfa\xed\xfe":
+            return out
+        ncmds = struct.unpack_from("<I", d, 16)[0]
+        pos, dylibs, cf = 32, [], None
+        for _ in range(ncmds):
+            cmd, size = struct.unpack_from("<II", d, pos)
+            if cmd in (0xC, 0x80000018, 0x8000001F, 0x80000023):    # LOAD/WEAK/REEXPORT/UPWARD_DYLIB
+                off = struct.unpack_from("<I", d, pos + 8)[0]
+                dylibs.append(d[pos + off:pos + size].split(b"\0")[0].decode(errors="replace"))
+            elif cmd == 0x80000034:                                  # LC_DYLD_CHAINED_FIXUPS
+                cf = struct.unpack_from("<I", d, pos + 8)[0]
+            pos += max(size, 8)
+        if cf is None:
+            return out
+        _v, _s, imp, sym, cnt, fmt, _sf = struct.unpack_from("<IIIIIII", d, cf)
+        for i in range(cnt):
+            if fmt in (1, 2):
+                v = struct.unpack_from("<I", d, cf + imp + (4 if fmt == 1 else 8) * i)[0]
+                lib, weak, name_off = v & 0xFF, (v >> 8) & 1, v >> 9
+            else:
+                v = struct.unpack_from("<Q", d, cf + imp + 16 * i)[0]
+                lib, weak, name_off = v & 0xFFFF, (v >> 16) & 1, v >> 32
+            libname = dylibs[lib - 1] if 0 < lib <= len(dylibs) else ""
+            if weak and libname.startswith(("/usr/lib/", "/System/")):
+                out.add(d[cf + sym + name_off:].split(b"\0")[0].decode(errors="replace"))
+    except (OSError, struct.error, IndexError):
+        pass
+    return out
+
+
+def macho_newly_weak(eng: Path, ref: Path) -> List[str]:
+    """Funciones de macOS que en eng son débiles y en ref (el motor de esta Mac) no: funciones más nuevas
+    que el macOS mínimo, que en una Mac más vieja no existen."""
+    bad: List[str] = []
+    for d, _dirs, files in os.walk(str(eng)):
+        for f in files:
+            p = Path(d) / f
+            if p.is_symlink() or not p.is_file() or not _is_macho(p):
+                continue
+            rel = p.relative_to(eng)
+            extra = _macho_weak_system_imports(p) - _macho_weak_system_imports(ref / rel)
+            bad += ["%s: %s" % (rel, s.lstrip("_")) for s in sorted(extra)]
+    return bad
 
 
 def _manifest_built(e: Path) -> str:
@@ -5212,7 +5294,7 @@ def package_for_sharing(cfg: Dict[str, Any], app: Path) -> int:
     if macho_too_new(eng):
         dist_eng = DIST_ROOT / eng.name
         if (not (dist_eng / "bin" / "wine").is_file() or macho_too_new(dist_eng)
-                or _manifest_built(dist_eng) < _manifest_built(eng)):
+                or _manifest_built(dist_eng) < _manifest_built(eng) or macho_newly_weak(dist_eng, eng)):
             if free_gb() < 12:
                 return j.done(1, "Hacen falta unos 12 GB libres para compilar el motor para macOS %s." % min_txt)
             j.say("Compilando el motor para que abra desde macOS %s (45 a 120 minutos la primera vez)…" % min_txt)
@@ -5263,6 +5345,13 @@ def package_for_sharing(cfg: Dict[str, Any], app: Path) -> int:
         j.raw("Programas de Mac cambiados: %d. Sin par en el motor para repartir: %s\n"
               % (n_mac, ", ".join(sin_par[:10]) or "ninguno"))
     too_new = macho_too_new(dst_eng) + macho_too_new(stage / "deps")
+    # Funciones de macOS más nuevas que el mínimo quedan «débiles»: en una Mac anterior valen NULL y el
+    # motor se cae (así pasó con pipe2, que existe recién desde macOS 27).
+    weak = macho_newly_weak(dst_eng, eng)
+    if weak:
+        j.raw("Funciones de macOS que faltan antes de %s:\n%s\n" % (min_txt, "\n".join("  " + x for x in weak[:40])))
+        return j.done(1, "El motor usaría funciones que no existen en macOS %s (%s). No se armó el paquete."
+                      % (min_txt, ", ".join(weak[:3])))
     if too_new:
         j.raw("Piden un macOS más nuevo que %s:\n%s\n" % (min_txt, "\n".join("  " + x for x in too_new[:40])))
         return j.done(1, "El motor no abriría en macOS %s (%s). No se armó el paquete."

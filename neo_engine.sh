@@ -779,7 +779,7 @@ gptk_remove() {
 # Acá se implementan las que necesita GTA V Enhanced. No dependen del contexto
 # de un diff: la función se agrega al final de errno.c y en cada .spec se
 # reemplaza la línea exacta del stub (si la fuente ya la trae, no se toca).
-FIX_IDS="ucrtbase._strerror_s vulkan.moltenvk d3d10.wined3d kernelbase.cef_inprocess_gpu kernelbase.d3d12core ntdll.dxhook mmdevapi.spatial_downmix d3dmetal.metalfx"
+FIX_IDS="ucrtbase._strerror_s vulkan.moltenvk d3d10.wined3d kernelbase.cef_inprocess_gpu kernelbase.d3d12core ntdll.dxhook mmdevapi.spatial_downmix d3dmetal.metalfx ntdll.no_pipe2"
 FIX_DLLS="ucrtbase msvcr80 msvcr90 msvcr100 msvcr110 msvcr120 msvcr120_app kernelbase ntdll mmdevapi"
 FIX_SPECS="ucrtbase|@ stub _strerror_s|@ cdecl _strerror_s(ptr long str)
 ucrtbase|@ stub _o__strerror_s|@ cdecl _o__strerror_s(ptr long str) _strerror_s
@@ -1297,6 +1297,17 @@ $out" ;; esac
     else
         warn "No existe $W/dlls/kernelbase (se omiten los arreglos de Wine)"
     fi
+    # pipe2 existe recién desde macOS 27. Con el motor compilado para macOS 15.4 queda como símbolo
+    # débil y en cualquier Mac anterior vale NULL: Wine se cae (SIGSEGV, código -11) al crear hilos o
+    # procesos. En macOS se usa siempre pipe() + FD_CLOEXEC, que anda en todas las versiones.
+    for f in "$W/dlls/ntdll/unix/process.c" "$W/dlls/ntdll/unix/server.c"; do
+        [ -f "$f" ] || continue
+        if grep -q '^#ifdef HAVE_PIPE2$' "$f"; then
+            if [ "$DRY" = 1 ]; then printf '  [dry-run] sin pipe2 en %s\n' "$f"; continue; fi
+            sed -i '' 's|^#ifdef HAVE_PIPE2$|#if defined(HAVE_PIPE2) \&\& !defined(__APPLE__)  /* NEO_FIX_PIPE2 */|' "$f"
+            n=$((n+1))
+        fi
+    done
     if [ "$n" -gt 0 ]; then ok "Arreglos aplicados a la fuente: $FIX_IDS ($n cambios)"
     else ok "Arreglos ya presentes en la fuente: $FIX_IDS"; fi
 }

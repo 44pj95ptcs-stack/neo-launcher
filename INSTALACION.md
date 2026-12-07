@@ -22,7 +22,7 @@
 La primera vez que abrís la app aparece un asistente de 4 pasos.
 
 1. **Python.** Si tu Mac no tiene las herramientas de desarrollo de Apple, el asistente baja un Python portátil (unos 20 MB). No tenés que hacer nada.
-2. **Motor.** Viene adentro de la app y se instala solo en 2 a 5 minutos.
+2. **Motor.** Viene adentro de la app y se instala solo en 2 a 5 minutos. Si tu Mac todavía no tiene Rosetta 2 de Apple, macOS te pide tu contraseña para instalarlo: los juegos de Windows lo necesitan.
 3. **D3DMetal.** Apple no permite repartirlo, así que cada usuario lo baja por su cuenta:
    1. Con el enlace del asistente, abrí la página del Game Porting Toolkit de Apple e iniciá sesión con tu Apple ID.
    2. Bajá **Game Porting Toolkit 3.0** (`Game_Porting_Toolkit_3.0.dmg`). Es la versión probada; la 4 todavía no se probó.
@@ -47,6 +47,9 @@ xattr -dr com.apple.quarantine "/Applications/Neo Launcher.app"
 
 Después abrí la app de nuevo.
 
+**«No pude crear la botella» o «código -11» al instalar Steam.**
+La versión 2.1 tenía un error en macOS anteriores al 27. Instalá la 2.1.1 o una más nueva: antes cerrá Neo Launcher y borrá la carpeta `NeoEngine` de tu carpeta de usuario y la app de Aplicaciones.
+
 **Falla el paso de D3DMetal.**
 - Fijate que el archivo sea el `.dmg` original de **Game Porting Toolkit 3.0** de Apple.
 - En el Finder, expulsá los discos «Game Porting Toolkit» o «Evaluation environment» que hayan quedado de intentos anteriores y elegí el archivo otra vez.
@@ -59,7 +62,7 @@ Mientras se instala, el motor necesita unas cuatro veces el tamaño de su archiv
 Esperá unos minutos: Neo Launcher lo reinicia solo. Si a los 15 minutos sigue igual, cerrá Neo Launcher y abrilo de nuevo.
 
 **Un juego no arranca.**
-Mirá su insignia de compatibilidad. Los juegos con anti-cheat a nivel kernel no funcionan en Mac. Si debería andar, andá a **Ajustes › Ayuda › «Crear informe»** y abrí un issue con el `.zip` adjunto.
+Mirá su insignia de compatibilidad. Los juegos con anti-cheat a nivel kernel no funcionan en Mac. Si debería andar, andá a **Ajustes › Ayuda › «Crear informe»** y abrí un issue con el `.zip` adjunto, o mandalo por mail a neoengine.launcher@gmail.com.
 
 **La Mac se pone lenta o se congela mientras jugás.**
 En Macs con 8 GB de RAM, cerrá los navegadores, Xcode y otras apps pesadas antes de jugar.

@@ -93,3 +93,5 @@ AppIcon.icns          App icon
 ## Contributing
 
 Bug reports and pull requests are welcome. When you report a bug, attach the support report: in the app, go to **Ajustes › Ayuda › «Crear informe»** (Settings › Help › Create report). It saves a `.zip` with the logs, without passwords. Check its contents before posting it publicly.
+
+Contact: **neoengine.launcher@gmail.com**
