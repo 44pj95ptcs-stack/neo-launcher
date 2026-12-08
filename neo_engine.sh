@@ -35,7 +35,9 @@
 # =============================================================================
 set -euo pipefail
 
-NEO_ROOT="${NEO_ROOT:-$HOME/NeoEngine}"
+# Ruta real (sin enlaces): si la carpeta de usuario termina en punto, ~/NeoEngine es un enlace a
+# /Users/Shared/NeoEngine-<uid> y Wine tiene que ver esa ruta (ver _wine_unsafe en cs2_launcher.py).
+NEO_ROOT="${NEO_ROOT:-$(cd "$HOME/NeoEngine" 2>/dev/null && pwd -P || echo "$HOME/NeoEngine")}"
 CX_VERSION="${CX_VERSION:-26.3.0}"
 SRC_URL_BASE="https://media.codeweavers.com/pub/crossover/source"
 GPTK_URL="https://developer.apple.com/games/game-porting-toolkit/"
@@ -2574,6 +2576,9 @@ bottle() {
     "$E/bin/wine" winecfg -v win10 >> "$BT/wineboot.log" 2>&1 || warn "No se pudo fijar Windows 10 (podés hacerlo con winecfg)"
     "$E/bin/wineserver" -w
     [ -d "$BT/drive_c" ] || die "La botella no tiene drive_c (ver $BT/wineboot.log)"
+    # wineboot puede cortarse sin devolver error (p. ej. «could not load kernel32.dll, status c0000135»):
+    # sin kernel32 la botella no sirve y el instalador de Steam termina con «código 53».
+    [ -f "$BT/drive_c/windows/system32/kernel32.dll" ] || { tail -n 20 "$BT/wineboot.log"; die "wineboot no terminó: la botella no tiene kernel32.dll (ver $BT/wineboot.log)"; }
     neo_files_to_bottle "$BT" || true
     ok "Botella lista: $BT"
 }

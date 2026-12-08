@@ -43,7 +43,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 APP_NAME = "CS2 Launcher"
-VERSION = "2.1.1"
+VERSION = "2.1.2"
 CS2_APPID = "730"
 CS2_DIRNAME = "Counter-Strike Global Offensive"
 
@@ -71,7 +71,46 @@ GPTK_CANDIDATES = [
 ]
 
 # Motor propio (Wine compilado desde el código de CrossOver) en ~/NeoEngine
-NEO_ROOT = HOME / "NeoEngine"
+def _wine_unsafe(path: str) -> bool:
+    """Windows borra el punto (o espacio) final de cada carpeta de una ruta: para Wine,
+    «/Users/juan./NeoEngine» es «/Users/juan/NeoEngine», que no existe. Pasa con carpetas de
+    usuario que terminan en punto: kernel32 no carga (c0000135) y Steam no instala («código 53»)."""
+    return any(c not in ("", ".", "..") and c[-1] in ". " for c in path.split("/"))
+
+
+WINE_UNSAFE_HOME = _wine_unsafe(str(HOME))
+
+
+def _neo_root() -> Path:
+    """~/NeoEngine, o, si la carpeta de usuario no le sirve a Wine, /Users/Shared/NeoEngine-<uid>
+    con ~/NeoEngine como enlace (la app y el usuario lo siguen viendo en el mismo lugar)."""
+    base = HOME / "NeoEngine"
+    if not WINE_UNSAFE_HOME:
+        return base
+    alt = Path("/Users/Shared") / ("NeoEngine-%d" % os.getuid())
+    try:
+        if not base.is_symlink():
+            if base.is_dir() and not alt.exists():
+                os.rename(str(base), str(alt))            # mismo disco: instantáneo, nada se copia
+            else:
+                alt.mkdir(exist_ok=True)
+                if base.is_dir():
+                    for child in list(base.iterdir()):
+                        dest = alt / child.name
+                        if not dest.exists() and not dest.is_symlink():
+                            os.rename(str(child), str(dest))
+                    base.rmdir()                          # si quedó algo adentro, falla y se usa alt igual
+            os.symlink(str(alt), str(base))
+    except OSError:
+        pass
+    try:
+        os.chmod(str(alt), 0o700)                         # solo para este usuario (hay sesiones de Steam/Epic)
+    except OSError:
+        pass
+    return alt if alt.is_dir() else base
+
+
+NEO_ROOT = _neo_root()
 NEO_BOTTLES = NEO_ROOT / "bottles"
 
 # Tabla de resoluciones -> (ancho, alto, setting.aspectratiomode)  [0=4:3, 1=16:9, 2=16:10]
@@ -226,6 +265,11 @@ def load_config() -> Dict[str, Any]:
             cfg.update(json.loads(CONFIG_FILE.read_text(encoding="utf-8")))
         except (ValueError, OSError):
             warn("config.json corrupto: se usan valores por defecto.")
+    if WINE_UNSAFE_HOME:          # rutas guardadas antes de mover NeoEngine a /Users/Shared (ver _neo_root)
+        prefix = str(HOME / "NeoEngine") + "/"
+        for k, v in list(cfg.items()):
+            if isinstance(v, str) and v.startswith(prefix):
+                cfg[k] = str(NEO_ROOT / v[len(prefix):])
     return cfg
 
 
@@ -258,6 +302,24 @@ def write_with_backup(path: Path, content: str, encoding: str = "utf-8") -> str:
 # =====================================================================================
 def is_bottle(path: Path) -> bool:
     return (path / "drive_c").is_dir() and ((path / "user.reg").exists() or (path / "system.reg").exists())
+
+
+def bottle_broken(path: Path) -> bool:
+    """Botella a medio crear (wineboot se cortó): parece botella pero no tiene kernel32."""
+    return is_bottle(path) and not (path / "drive_c" / "windows" / "system32" / "kernel32.dll").exists()
+
+
+def set_aside_broken_bottle(path: Path, say: Any = None) -> None:
+    """La aparta (no la borra) para que se cree de nuevo."""
+    if not bottle_broken(path):
+        return
+    dest = path.with_name("%s.rota-%s" % (path.name, time.strftime("%Y%m%d-%H%M%S")))
+    try:
+        os.rename(str(path), str(dest))
+        if say:
+            say("La botella «%s» había quedado a medio crear: la aparté y creo una nueva." % path.name)
+    except OSError:
+        pass
 
 
 def bottle_kind(path: Path) -> str:
@@ -2296,12 +2358,13 @@ def steam_owned_games(ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
 #  Epic Games (legendary) · GTA V Enhanced · Fortnite en la nube
 # =====================================================================================
 EPIC_BOTTLE = NEO_BOTTLES / "epic"
-EPIC_GAMES_DIR = HOME / "Games"
+EPIC_GAMES_DIR = (NEO_ROOT if WINE_UNSAFE_HOME else HOME) / "Games"     # ver _wine_unsafe
 LEGENDARY_CFG = Path(os.environ.get("LEGENDARY_CONFIG_PATH") or str(HOME / ".config" / "legendary"))
 LEGENDARY_PYLIB = NEO_ROOT / "tools" / "legendary"      # instalación propia (pip --target)
 EPIC_LIBRARY_CACHE = CONFIG_DIR / "epic_biblioteca.json"
 JOBS_DIR = CONFIG_DIR / "tareas"
-DOWNLOAD_CACHE = CONFIG_DIR / "descargas"
+# Los instaladores se abren con Wine: con una carpeta de usuario que termina en punto, van junto al motor.
+DOWNLOAD_CACHE = (NEO_ROOT if WINE_UNSAFE_HOME else CONFIG_DIR) / "descargas"
 NEO_LOGS = NEO_ROOT / "logs"
 EPIC_LOGIN_URL = ("https://www.epicgames.com/id/login?redirectUrl=https%3A%2F%2Fwww.epicgames.com%2Fid%2Fapi%2F"
                   "redirect%3FclientId%3D34a02cf8f4414e29b15921876da36f9a%26responseType%3Dcode")
@@ -3000,6 +3063,7 @@ def epic_uninstall(cfg: Dict[str, Any], app: str) -> int:
 # ---------- botella y entorno de Epic ----------
 def ensure_epic_bottle(say: Any = None) -> str:
     """Crea ~/NeoEngine/bottles/epic con el motor propio si no existe. Devuelve un error o ''."""
+    set_aside_broken_bottle(EPIC_BOTTLE, say)
     if is_bottle(EPIC_BOTTLE):
         return ""
     script = NEO_ROOT / "neo_engine.sh"
@@ -3008,8 +3072,8 @@ def ensure_epic_bottle(say: Any = None) -> str:
     if say:
         say("Creando la botella de Epic (1 o 2 minutos, solo la primera vez)…")
     notify("Preparando la botella de Epic (1 o 2 minutos, solo la primera vez)…")
-    rc, out, err = run(["/bin/bash", str(script), "bottle", "epic"], timeout=1200)
-    if rc != 0 or not is_bottle(EPIC_BOTTLE):
+    rc, out, err = run(["/bin/bash", str(script), "bottle", "epic"], timeout=1200, env=engine_script_env())
+    if rc != 0 or not is_bottle(EPIC_BOTTLE) or bottle_broken(EPIC_BOTTLE):
         return "No pude crear la botella de Epic: %s" % (err or out).strip()[-300:]
     return ""
 
@@ -4807,12 +4871,16 @@ def setup_steam(cfg: Dict[str, Any], name: str = "cs2", open_after: bool = True)
         return j.done(1, "Primero hay que instalar el motor.")
     if not ensure_rosetta(j.say):
         return j.done(1, ROSETTA_MISSING)
+    if WINE_UNSAFE_HOME and _wine_unsafe(str(NEO_ROOT)):
+        return j.done(1, "Tu carpeta de usuario termina en punto o espacio y Wine no la puede usar, y no pude "
+                         "mover NeoEngine a /Users/Shared. Escribinos a neoengine.launcher@gmail.com.")
+    set_aside_broken_bottle(bottle, j.say)
     if not is_bottle(bottle):
         j.say("Creando la botella de Windows (1 o 2 minutos)…")
         rc, out, err = run(["/bin/bash", str(script), "bottle", name], timeout=1800,
                            env=engine_script_env())
         j.raw(out + err)
-        if not is_bottle(bottle):
+        if not is_bottle(bottle) or bottle_broken(bottle):
             return j.done(1, "No pude crear la botella. Detalle en NeoEngine/logs/setup_steam.log")
     c = dict(cfg, bottle_path=str(bottle))
     env = dict(os.environ, **build_env(c, "custom", bottle))
@@ -4832,7 +4900,8 @@ def setup_steam(cfg: Dict[str, Any], name: str = "cs2", open_after: bool = True)
                 setup.unlink()
             except OSError:
                 pass
-            return j.done(1, "El instalador de Steam terminó sin instalarlo (código %d). Probá de nuevo." % rc)
+            return j.done(1, "El instalador de Steam terminó sin instalarlo (código %d). Probá de nuevo; si "
+                             "sigue, mandá NeoEngine/logs/setup_steam.log a neoengine.launcher@gmail.com." % rc)
     if name == "cs2" and cfg.get("bottle_path") != str(bottle):
         try:
             cur = load_config()
@@ -4941,7 +5010,7 @@ Importante
   • Los juegos con anti-cheat de núcleo (Valorant, Fortnite, etc.) no andan con ningún motor
     de Wine. Neo Launcher los oculta o los ofrece en la nube.
   • Si algo falla: Ajustes › Ayuda › «Crear informe» guarda un .zip con los registros (sin
-    contraseñas) para mandarlo a quien te pasó la app.
+    contraseñas) para mandarlo a neoengine.launcher@gmail.com.
 """
 
 SHARE_README_EN = """Neo Launcher %(ver)s · Windows games on your Apple Silicon Mac
@@ -4970,7 +5039,7 @@ Good to know
   • Games with kernel-level anti-cheat (Valorant, Fortnite, etc.) don't run on any Wine engine.
     Neo Launcher hides them or offers them in the cloud.
   • If something fails: Ajustes › Ayuda › "Crear informe" (Settings › Help › Create report) saves a .zip
-    with the logs (no passwords) to attach to a bug report.
+    with the logs (no passwords) to email to neoengine.launcher@gmail.com.
 """
 
 SHARE_PUBLISH = """Cómo publicar Neo Launcher %(ver)s (para vos)
