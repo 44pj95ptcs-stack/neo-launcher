@@ -43,7 +43,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 APP_NAME = "CS2 Launcher"
-VERSION = "2.1.2"
+VERSION = "2.2.0"
 CS2_APPID = "730"
 CS2_DIRNAME = "Counter-Strike Global Offensive"
 

@@ -52,7 +52,8 @@ DEPS_LIST="gmp|6.3.0|a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c435
 nettle|4.0|3addbc00da01846b232fb3bc453538ea5468da43033f21bb345cb1e9073f5094|https://ftpmirror.gnu.org/nettle/nettle-4.0.tar.gz|https://ftp.gnu.org/gnu/nettle/nettle-4.0.tar.gz
 libtasn1|4.21.0|1d8a444a223cc5464240777346e125de51d8e6abf0b8bac742ac84609167dc87|https://ftpmirror.gnu.org/libtasn1/libtasn1-4.21.0.tar.gz|https://ftp.gnu.org/gnu/libtasn1/libtasn1-4.21.0.tar.gz
 gnutls|3.8.14|7e2d258071f5db9620aa7ff34259331d004f7beafa3eb18560cfaf60acfbf02a|https://www.gnupg.org/ftp/gcrypt/gnutls/v3.8/gnutls-3.8.14.tar.xz|https://mirrors.dotsrc.org/gcrypt/gnutls/v3.8/gnutls-3.8.14.tar.xz
-freetype|2.15.0|93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5|https://downloads.sourceforge.net/project/freetype/freetype2/2.15.0/freetype-2.15.0.tar.xz|https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.xz"
+freetype|2.15.0|93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5|https://downloads.sourceforge.net/project/freetype/freetype2/2.15.0/freetype-2.15.0.tar.xz|https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.xz
+SDL2|2.32.10|5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165|https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz|https://www.libsdl.org/release/SDL2-2.32.10.tar.gz"
 DRY="${NEO_DRY_RUN:-0}"
 SKIP_PREFLIGHT="${NEO_SKIP_PREFLIGHT:-0}"
 JOBS=""
@@ -216,13 +217,16 @@ dep_configure_args() {
         libtasn1) echo "--disable-shared --enable-static --with-pic --disable-doc --disable-valgrind-tests" ;;
         gnutls)   echo "--enable-shared --disable-static --libdir=$D/lib --disable-doc --disable-manpages --disable-tests --disable-tools --disable-cxx --disable-nls --disable-libdane --disable-heartbeat-support --without-p11-kit --without-idn --with-included-unistring --without-tpm --without-tpm2 --without-brotli --without-zstd --with-default-trust-store-file=/etc/ssl/cert.pem" ;;
         freetype) echo "--enable-shared --disable-static --without-png --without-harfbuzz --without-brotli --without-bzip2 --without-zlib" ;;
+        # SDL2: Wine lo usa para joysticks (XInput de Xbox, PlayStation, Switch). Sin X11 aunque haya
+        # XQuartz instalado: si no, la dylib quedaría atada a /opt/X11 y no abriría en otras Macs.
+        SDL2)     echo "--enable-shared --disable-static --disable-video-x11 --disable-video-wayland --disable-hidapi-libusb --disable-oss --disable-jack --disable-pulseaudio --disable-pipewire --disable-sndio" ;;
     esac
 }
 
 build_deps() {
     local D T sdk name ver sha u1 u2 tgz inner log pid
     D="$(deps_dir)"; T="$(tools_dir)"; sdk="$1"
-    step "Bibliotecas x86_64 para Wine (GMP, Nettle, libtasn1, GnuTLS, FreeType)"
+    step "Bibliotecas x86_64 para Wine (GMP, Nettle, libtasn1, GnuTLS, FreeType, SDL2)"
     mkdir -p "$D" "$NEO_ROOT/build/deps" "$NEO_ROOT/logs"
     inner="$NEO_ROOT/build/deps/neo-deps-inner.sh"
     cat > "$inner" <<EOF
@@ -268,7 +272,8 @@ $(tail -n 15 "$log")
 Log completo: $log"
     ls "$D"/lib/libgnutls.*.dylib >/dev/null 2>&1 || die "No quedó libgnutls en $D/lib"
     ls "$D"/lib/libfreetype.*.dylib >/dev/null 2>&1 || die "No quedó libfreetype en $D/lib"
-    ok "GnuTLS y FreeType x86_64 listos en $D/lib"
+    [ -f "$D/lib/libSDL2-2.0.0.dylib" ] || die "No quedó libSDL2 en $D/lib (sin él, Wine no ve los joysticks)"
+    ok "GnuTLS, FreeType y SDL2 x86_64 listos en $D/lib"
 }
 
 # ---------- fuente de CrossOver ----------
@@ -319,7 +324,7 @@ write_inner_script() {
 "$W/configure" $seed \\
   --build=x86_64-apple-darwin --enable-archs=i386,x86_64 --prefix="$E" \\
   --disable-tests --with-mingw --with-freetype --with-gnutls \\
-  --without-sdl --without-gstreamer --without-ffmpeg --without-x \\
+  --with-sdl --without-gstreamer --without-ffmpeg --without-x \\
   "i386_CFLAGS=-g -O2 -msse2 -mfpmath=sse"
 make -j$JOBS
 make install
@@ -343,6 +348,8 @@ soname_seed() {
     # #ifdef: no compila con --without-vulkan. Se define apuntando a deps/lib;
     # si ahí no hay libvulkan, Wine sigue sin Vulkan (D3DMetal no lo usa).
     seed="$seed ac_cv_lib_soname_vulkan=$D/lib/libvulkan.1.dylib"
+    # SDL2 (joysticks): winebus.sys lo abre con dlopen por este nombre
+    if [ -f "$D/lib/libSDL2-2.0.0.dylib" ] || [ "$DRY" = 1 ]; then seed="$seed ac_cv_lib_soname_SDL2=$D/lib/libSDL2-2.0.0.dylib"; fi
     echo "$seed"
 }
 
@@ -418,7 +425,7 @@ verify_engine() {
     local E BD cfg s a
     E="$(engine_dir)"; BD="$(build_dir)"; cfg="$BD/include/config.h"
     step "Verificando el motor"
-    for s in SONAME_LIBFREETYPE SONAME_LIBGNUTLS SONAME_LIBVULKAN; do
+    for s in SONAME_LIBFREETYPE SONAME_LIBGNUTLS SONAME_LIBVULKAN SONAME_LIBSDL2; do
         grep -q "define $s \"$(deps_dir)/" "$cfg" || die "configure no registró $s en $(deps_dir)."
         ok "$s"
     done
@@ -461,7 +468,7 @@ write_manifest() {
   "wine_version": "${wv:-unknown}",
   "built": "$(date -u '+%Y-%m-%dT%H:%M:%SZ')",
   "source": "$SRC_URL_BASE/crossover-sources-$CX_VERSION.tar.gz",
-  "configure": "--build=x86_64-apple-darwin --enable-archs=i386,x86_64 --disable-tests --with-mingw --with-freetype --with-gnutls --without-sdl --without-gstreamer --without-ffmpeg --without-x i386_CFLAGS=-msse2 -mfpmath=sse",
+  "configure": "--build=x86_64-apple-darwin --enable-archs=i386,x86_64 --disable-tests --with-mingw --with-freetype --with-gnutls --with-sdl --without-gstreamer --without-ffmpeg --without-x i386_CFLAGS=-msse2 -mfpmath=sse",
   "deps": "$(echo "$DEPS_LIST" | awk -F'|' '{printf "%s %s; ", $1, $2}')",
   "fixes": "$FIX_IDS"
 }
@@ -2624,6 +2631,7 @@ dist() {
         SDK="$(DEVELOPER_DIR="$(xcode-select -p)" xcrun --sdk macosx --show-sdk-path)" || die "No se pudo resolver el SDK de macOS."
     fi
     ok "SDK: $SDK · macOS mínimo: $WINE_DEPLOY_TARGET"
+    [ "$DRY" = 1 ] || build_deps "$SDK"       # SDL2 y cualquier biblioteca nueva (las que ya están se saltean)
     apply_fixes "$W"
     SEED="$(soname_seed)"
     LOG="$NEO_ROOT/logs/build-dist-winecx-$CX_VERSION.log"
