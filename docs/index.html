@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Neo Launcher · Juegos de Windows en tu Mac con Apple Silicon</title>
+  <meta name="description" content="Neo Launcher instala, organiza y abre juegos de Windows de Steam y Epic en Macs con Apple Silicon, con su propio motor NeoEngine. Gratis y de código abierto.">
+  <meta name="theme-color" content="#0c0e13">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Neo Launcher">
+  <meta property="og:description" content="Juegos de Windows de Steam y Epic en tu Mac con Apple Silicon. Gratis y de código abierto.">
+  <meta property="og:image" content="icono-512.png">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<a class="skip" href="#contenido" data-i18n="skip">Saltar al contenido</a>
+
+<header class="nav" id="arriba">
+  <div class="wrap nav__inner">
+    <a class="brand" href="#arriba" aria-label="Neo Launcher">
+      <img src="logo.svg" alt="" width="34" height="34">
+      <span>Neo Launcher</span>
+    </a>
+    <nav class="nav__links" aria-label="Secciones">
+      <a href="#funciones" data-i18n="nav_features">Funciones</a>
+      <a href="#juegos" data-i18n="nav_games">Juegos</a>
+      <a href="#instalar" data-i18n="nav_install">Instalar</a>
+      <a href="#preguntas" data-i18n="nav_faq">Preguntas</a>
+    </nav>
+    <div class="nav__actions">
+      <button class="lang" type="button" id="lang-toggle" aria-label="Change language to English">EN</button>
+      <a class="btn btn--donate btn--sm" href="#donar">
+        <svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3.1 4.5 6.7 4.5c2.1 0 3.6 1.1 4.4 2.5h1.8c.8-1.4 2.3-2.5 4.4-2.5 3.6 0 5.8 3.7 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>
+        <span data-i18n="nav_donate">Donar</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="contenido">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="wrap hero__grid">
+      <div class="hero__copy">
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span> <span data-i18n="hero_eyebrow">Versión</span> <span data-version>2.1.2</span> · <span data-i18n="hero_free">gratis y de código abierto</span></p>
+        <h1 data-i18n="hero_title">Tus juegos de Windows, en tu Mac con Apple&nbsp;Silicon.</h1>
+        <p class="lead" data-i18n="hero_lead">Neo Launcher instala, organiza y abre juegos de Steam y Epic con su propio motor, <strong>NeoEngine</strong>. Sin licencia de CrossOver y sin tocar la Terminal.</p>
+        <div class="hero__cta">
+          <a class="btn btn--primary btn--lg" data-download href="#instalar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n="hero_download">Descargar para macOS</span>
+          </a>
+          <a class="btn btn--ghost btn--lg" href="#donar">
+            <svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3.1 4.5 6.7 4.5c2.1 0 3.6 1.1 4.4 2.5h1.8c.8-1.4 2.3-2.5 4.4-2.5 3.6 0 5.8 3.7 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>
+            <span data-i18n="hero_support">Apoyar el proyecto</span>
+          </a>
+        </div>
+        <p class="hero__meta">
+          <span>v<span data-version>2.1.2</span></span> · <span data-size>472 MB</span> · <span data-i18n="hero_req">macOS 15.4 o más nuevo · Apple Silicon</span>
+          <br><a data-releases href="#" data-i18n="hero_all">Todas las versiones y el código fuente</a>
+        </p>
+      </div>
+
+      <!-- Ventana de ejemplo de la app (hecha en HTML) -->
+      <div class="mock" aria-hidden="true">
+        <div class="mock__bar">
+          <span class="tl tl--r"></span><span class="tl tl--y"></span><span class="tl tl--g"></span>
+          <span class="mock__title">Neo Launcher</span>
+        </div>
+        <div class="mock__body">
+          <aside class="mock__side">
+            <span class="is-active" data-i18n="mock_library">Biblioteca</span>
+            <span data-i18n="mock_store">Tienda</span>
+            <span data-i18n="mock_downloads">Descargas</span>
+            <span data-i18n="mock_settings">Ajustes</span>
+          </aside>
+          <div class="mock__main">
+            <div class="mock__head">
+              <strong data-i18n="mock_library">Biblioteca</strong>
+              <span class="chip">Steam</span><span class="chip">Epic</span>
+            </div>
+            <div class="mock__grid">
+              <div class="game">
+                <div class="game__art game__art--a"><span class="fps">FPS 144</span></div>
+                <div class="game__name">Counter-Strike 2</div>
+                <div class="badge" data-i18n="works">Funciona</div>
+              </div>
+              <div class="game">
+                <div class="game__art game__art--b"></div>
+                <div class="game__name">GTA V Enhanced</div>
+                <div class="badge" data-i18n="works">Funciona</div>
+              </div>
+              <div class="game">
+                <div class="game__art game__art--c"></div>
+                <div class="game__name">Assetto Corsa</div>
+                <div class="badge" data-i18n="works">Funciona</div>
+              </div>
+              <div class="game">
+                <div class="game__art game__art--d">
+                  <div class="progress"><i style="width:62%"></i></div>
+                </div>
+                <div class="game__name" data-i18n="mock_downloading">Descargando… 62 %</div>
+                <div class="badge badge--muted" data-i18n="mock_paused">Pausar</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CÓMO FUNCIONA ============ -->
+  <section class="strip">
+    <div class="wrap strip__inner">
+      <div><strong>Wine</strong><span data-i18n="strip_wine">del código de CrossOver 26.3</span></div>
+      <span class="plus" aria-hidden="true">+</span>
+      <div><strong>D3DMetal</strong><span data-i18n="strip_d3d">de Apple: DirectX 11 y 12 → Metal</span></div>
+      <span class="plus" aria-hidden="true">+</span>
+      <div><strong>MSync</strong><span data-i18n="strip_msync">sincronización rápida</span></div>
+      <span class="plus" aria-hidden="true">=</span>
+      <div class="strip__result"><strong>NeoEngine</strong><span data-i18n="strip_result">el motor de Neo Launcher</span></div>
+    </div>
+  </section>
+
+  <!-- ============ FUNCIONES ============ -->
+  <section class="section" id="funciones">
+    <div class="wrap">
+      <h2 data-i18n="feat_title">Todo lo que necesitás para jugar</h2>
+      <p class="section__lead" data-i18n="feat_lead">Una app nativa de macOS, hecha en SwiftUI, que hace el trabajo pesado por vos.</p>
+      <div class="cards">
+        <article class="card">
+          <div class="card__icon">📚</div>
+          <h3 data-i18n="f1_t">Steam y Epic juntos</h3>
+          <p data-i18n="f1_d">Una sola biblioteca con los juegos que tenés en la Mac y los de tu cuenta que todavía no bajaste.</p>
+        </article>
+        <article class="card">
+          <div class="card__icon">⬇️</div>
+          <h3 data-i18n="f2_t">Descargas inteligentes</h3>
+          <p data-i18n="f2_d">Pausá o cancelá cuando quieras. Siguen aunque cierres la app.</p>
+        </article>
+        <article class="card">
+          <div class="card__icon">🎛️</div>
+          <h3 data-i18n="f3_t">Ajustes por juego</h3>
+          <p data-i18n="f3_d">Escalado MetalFX, HUD de FPS, modo de sincronización y argumentos de inicio.</p>
+        </article>
+        <article class="card">
+          <div class="card__icon">🛡️</div>
+          <h3 data-i18n="f4_t">Compatibilidad a la vista</h3>
+          <p data-i18n="f4_d">Insignias, detección de cierres y filtro de juegos cuyo anti-cheat no anda en Mac.</p>
+        </article>
+        <article class="card">
+          <div class="card__icon">🏷️</div>
+          <h3 data-i18n="f5_t">Tienda con ofertas</h3>
+          <p data-i18n="f5_d">Las ofertas de Steam y de Epic en un solo lugar.</p>
+        </article>
+        <article class="card">
+          <div class="card__icon">🪄</div>
+          <h3 data-i18n="f6_t">Asistente de primer inicio</h3>
+          <p data-i18n="f6_d">Cuatro pasos guiados: Python, motor, D3DMetal y Steam. Nada de Terminal.</p>
+        </article>
+        <article class="card">
+          <div class="card__icon">🖥️</div>
+          <h3 data-i18n="f7_t">Accesos directos</h3>
+          <p data-i18n="f7_d">Abrí tus juegos desde el Escritorio, como cualquier app.</p>
+        </article>
+        <article class="card">
+          <div class="card__icon">🧾</div>
+          <h3 data-i18n="f8_t">Informe de soporte</h3>
+          <p data-i18n="f8_d">Un botón arma un .zip con los registros, sin contraseñas, para reportar errores.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ JUEGOS ============ -->
+  <section class="section section--alt" id="juegos">
+    <div class="wrap two-col">
+      <div>
+        <h2 data-i18n="games_title">Juegos probados</h2>
+        <p class="section__lead" data-i18n="games_lead">Probados en una MacBook Neo (A18 Pro, 8 GB de RAM) con macOS 27. Si probás otro juego, contanos cómo te fue.</p>
+        <a class="link-arrow" data-email href="#" data-i18n="games_tell">Contar cómo me fue →</a>
+      </div>
+      <div class="table-wrap">
+        <table class="games">
+          <thead>
+            <tr><th data-i18n="th_game">Juego</th><th data-i18n="th_store">Tienda</th><th data-i18n="th_status">Estado</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Counter-Strike 2</td><td>Steam</td><td><span class="badge" data-i18n="works">Funciona</span></td></tr>
+            <tr><td>Grand Theft Auto V Enhanced</td><td>Epic</td><td><span class="badge" data-i18n="works">Funciona</span></td></tr>
+            <tr>
+              <td>Assetto Corsa<small data-i18n="ac_note">Su menú original no corre en Wine: Neo Launcher arranca la carrera directo.</small></td>
+              <td>Steam</td><td><span class="badge" data-i18n="works">Funciona</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ INSTALAR ============ -->
+  <section class="section" id="instalar">
+    <div class="wrap">
+      <h2 data-i18n="inst_title">Instalalo en 4 pasos</h2>
+      <div class="install">
+        <ol class="steps">
+          <li>
+            <h3 data-i18n="s1_t">Bajá el instalador</h3>
+            <p data-i18n="s1_d">Descargá <code>NeoLauncher.dmg</code> con el botón de abajo.</p>
+          </li>
+          <li>
+            <h3 data-i18n="s2_t">Arrastralo a Aplicaciones</h3>
+            <p data-i18n="s2_d">Abrí el .dmg y arrastrá <strong>Neo Launcher</strong> a la carpeta <strong>Aplicaciones</strong>.</p>
+          </li>
+          <li>
+            <h3 data-i18n="s3_t">Tocá «Abrir igual»</h3>
+            <p data-i18n="s3_d">La primera vez macOS la bloquea porque no está firmada. Andá a <strong>Ajustes del Sistema › Privacidad y seguridad</strong> y tocá <strong>Abrir igual</strong>.</p>
+          </li>
+          <li>
+            <h3 data-i18n="s4_t">Seguí el asistente</h3>
+            <p data-i18n="s4_d">Prepara el motor, te lleva a bajar D3DMetal de Apple con tu Apple ID e instala Steam. Iniciá sesión y a jugar.</p>
+          </li>
+        </ol>
+        <aside class="req">
+          <h3 data-i18n="req_title">Qué necesitás</h3>
+          <ul>
+            <li data-i18n="req_1">Una Mac con <strong>Apple Silicon</strong> (M1 o más nueva, o MacBook Neo). Las Mac con Intel no funcionan.</li>
+            <li data-i18n="req_2"><strong>macOS 15.4</strong> (Sequoia) o más nuevo.</li>
+            <li data-i18n="req_3">Un <strong>Apple ID</strong> gratuito, para bajar el Game Porting Toolkit de Apple.</li>
+            <li data-i18n="req_4">Unos <strong>10 GB libres</strong>, más el espacio de tus juegos.</li>
+            <li data-i18n="req_5">Conexión a internet durante la instalación.</li>
+          </ul>
+          <a class="btn btn--primary btn--block" data-download href="#">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n="hero_download">Descargar para macOS</span>
+          </a>
+          <a class="link-arrow" data-guide href="#" data-i18n="req_guide">Guía completa y solución de problemas →</a>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DONAR ============ -->
+  <section class="section donate" id="donar">
+    <div class="wrap donate__inner">
+      <div class="donate__copy">
+        <p class="eyebrow eyebrow--warm" data-i18n="don_eyebrow">Hecho por la comunidad, para la comunidad</p>
+        <h2 data-i18n="don_title">Apoyá Neo Launcher</h2>
+        <p class="section__lead" data-i18n="don_lead">Neo Launcher es gratis y de código abierto, y va a seguir así. Si te sirve, una donación ayuda a probar más juegos y a mantener el motor al día.</p>
+        <div class="goal">
+          <div class="goal__icon" aria-hidden="true">🔏</div>
+          <div>
+            <strong data-i18n="goal_t">Próxima meta: firmar la app</strong>
+            <p data-i18n="goal_d">La membresía del Apple Developer Program cuesta US$ 99 por año. Con ella la app se puede firmar y notarizar, y abre sin el paso de «Abrir igual».</p>
+          </div>
+        </div>
+        <p class="fine" data-i18n="don_fine">Donar es voluntario y no desbloquea nada: todas las funciones son para todos.</p>
+      </div>
+
+      <div class="donate__box">
+        <div class="config-warning" id="config-warning" hidden>
+          <strong>⚠️ Falta configurar las donaciones.</strong>
+          Poné tus usuarios en <code>config.js</code>. Este aviso desaparece solo cuando hay al menos uno.
+        </div>
+        <div class="donate__buttons" id="donate-buttons"><!-- los arma main.js --></div>
+        <div class="donate__alt">
+          <span data-i18n="don_alt">¿No podés donar? También ayuda un montón:</span>
+          <a class="btn btn--ghost btn--sm" data-repo href="#">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.8 5.7 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z" fill="currentColor"/></svg>
+            <span data-i18n="don_star">Dejar una estrella en GitHub</span>
+          </a>
+          <button class="btn btn--ghost btn--sm" type="button" id="share-btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n="don_share">Compartir la web</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PREGUNTAS ============ -->
+  <section class="section" id="preguntas">
+    <div class="wrap narrow">
+      <h2 data-i18n="faq_title">Preguntas frecuentes</h2>
+      <div class="faq">
+        <details>
+          <summary data-i18n="q1">¿Es gratis de verdad?</summary>
+          <p data-i18n="a1">Sí. Neo Launcher es gratis y de código abierto (GPL-3.0). Las donaciones son opcionales.</p>
+        </details>
+        <details>
+          <summary data-i18n="q2">¿Necesito comprar CrossOver?</summary>
+          <p data-i18n="a2">No. NeoEngine es Wine compilado desde el código fuente público de CrossOver, que es LGPL. No hace falta licencia de CrossOver.</p>
+        </details>
+        <details>
+          <summary data-i18n="q3">¿Anda en una Mac con Intel?</summary>
+          <p data-i18n="a3">No. D3DMetal, la pieza que traduce DirectX a Metal, necesita Apple Silicon.</p>
+        </details>
+        <details>
+          <summary data-i18n="q4">¿Por qué tengo que bajar D3DMetal aparte?</summary>
+          <p data-i18n="a4">D3DMetal es parte del Game Porting Toolkit de Apple y su licencia no permite repartirlo. El asistente te lleva a la página de Apple, lo bajás con tu Apple ID gratuito y la app lo instala sola.</p>
+        </details>
+        <details>
+          <summary data-i18n="q5">macOS dice que la app está dañada o que no se puede verificar</summary>
+          <p data-i18n="a5">Pasa con las apps sin firma de Apple. Andá a Ajustes del Sistema › Privacidad y seguridad y tocá «Abrir igual». Si dice que está dañada, mirá la guía de instalación: tiene la solución paso a paso.</p>
+        </details>
+        <details>
+          <summary data-i18n="q6">¿Funcionan Valorant o Fortnite?</summary>
+          <p data-i18n="a6">No. Los juegos con anti-cheat a nivel kernel no funcionan con ningún motor de Wine. Neo Launcher los oculta o te ofrece jugarlos en la nube.</p>
+        </details>
+        <details>
+          <summary data-i18n="q7">Tengo 8 GB de RAM, ¿me alcanza?</summary>
+          <p data-i18n="a7">Sí, se probó en una Mac con 8 GB. Cerrá otras apps pesadas, como navegadores o Xcode, mientras jugás.</p>
+        </details>
+        <details>
+          <summary data-i18n="q8">Encontré un error, ¿cómo lo reporto?</summary>
+          <p data-i18n="a8">En la app andá a Ajustes › Ayuda › «Crear informe». Guarda un .zip con los registros, sin contraseñas. Revisalo y mandalo por mail o abrí un issue en GitHub.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__grid">
+    <div>
+      <a class="brand" href="#arriba">
+        <img src="logo.svg" alt="" width="28" height="28">
+        <span>Neo Launcher</span>
+      </a>
+      <p class="fine" data-i18n="foot_disclaimer">Proyecto independiente. No está afiliado a Apple, Valve, Epic Games ni CodeWeavers, ni cuenta con su respaldo. Steam, Epic Games y los nombres de los juegos son marcas de sus respectivos dueños.</p>
+    </div>
+    <div>
+      <h4 data-i18n="foot_project">Proyecto</h4>
+      <a data-repo href="#" data-i18n="foot_code">Código fuente</a>
+      <a data-releases href="#" data-i18n="foot_releases">Versiones</a>
+      <a data-issues href="#" data-i18n="foot_issues">Reportar un error</a>
+      <a href="#donar" data-i18n="nav_donate">Donar</a>
+    </div>
+    <div>
+      <h4 data-i18n="foot_licenses">Licencias</h4>
+      <p class="fine" data-i18n="foot_lic">Neo Launcher: GPL-3.0 o posterior. NeoEngine (Wine): LGPL-2.1 o posterior. D3DMetal es de Apple y no viene incluido.</p>
+      <a data-email href="#" class="mail"></a>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
