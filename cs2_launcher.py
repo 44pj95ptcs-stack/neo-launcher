@@ -4679,9 +4679,100 @@ def steam_user_name(steam_dir: Optional[Path]) -> str:
     return first
 
 
+# ---------- joysticks (desde la 2.2) ----------
+def winebus_has_sdl(so: Path) -> bool:
+    """winebus.so compilado con SDL2 nombra la biblioteca que abre: así se sabe si reconoce joysticks."""
+    try:
+        return b"libSDL2-2.0.0.dylib" in so.read_bytes()
+    except OSError:
+        return False
+
+
+def engine_has_sdl(eng: Optional[Path] = None) -> bool:
+    eng = eng or engine_root()
+    return bool(eng) and winebus_has_sdl(eng / "lib" / "wine" / "x86_64-unix" / "winebus.so")
+
+
+def bundled_motor_archive() -> Optional[Path]:
+    """El motor que viene adentro de la app instalada (para actualizar piezas sueltas)."""
+    for app in (Path("/Applications/Neo Launcher.app"), HOME / "Applications" / "Neo Launcher.app"):
+        p = app / "Contents" / "Resources" / "motor" / MOTOR_ARCHIVE
+        if p.is_file():
+            return p
+    return None
+
+
+def update_engine_joysticks() -> int:
+    """Quien instala la 2.2 encima de una versión anterior conserva su motor (con sus botellas y D3DMetal):
+    acá se cambian solo las dos piezas de los joysticks, sacándolas del motor que trae la app."""
+    j = _JobLog("setup-joystick", "Soporte de joysticks", NEO_LOGS / "setup_joystick.log")
+    eng = engine_root()
+    if not eng:
+        return j.done(1, "Falta el motor.")
+    if engine_has_sdl(eng):
+        return j.done(0, "El motor ya reconoce joysticks.")
+    arc = bundled_motor_archive()
+    if not arc:
+        return j.done(1, "No encuentro el motor que viene con la app para sumar los joysticks.")
+    tmp = NEO_ROOT / "entrada" / "motor-joystick"
+    shutil.rmtree(str(tmp), ignore_errors=True)
+    tmp.mkdir(parents=True, exist_ok=True)
+    so_rel = "engine/%s/lib/wine/x86_64-unix/winebus.so" % eng.name
+    sdl_rel = "deps/lib/libSDL2-2.0.0.dylib"
+    j.say("Sumando al motor el soporte de joysticks (1 o 2 minutos)…")
+    rc, out, err = run(["/usr/bin/tar", "-xJf", str(arc), "-C", str(tmp), so_rel, sdl_rel], timeout=1800)
+    j.raw(out + err)
+    new_so, new_sdl = tmp / so_rel, tmp / sdl_rel
+    if rc != 0 or not winebus_has_sdl(new_so) or not new_sdl.is_file():
+        shutil.rmtree(str(tmp), ignore_errors=True)
+        return j.done(1, "El motor de la app no trae los joysticks o no coincide con el tuyo (%s)." % eng.name)
+    deps = NEO_ROOT / "deps" / "lib"
+    deps.mkdir(parents=True, exist_ok=True)
+    backup = NEO_ROOT / "respaldos"
+    backup.mkdir(exist_ok=True)
+    dst_so = eng / "lib" / "wine" / "x86_64-unix" / "winebus.so"
+    try:
+        if dst_so.exists():
+            shutil.copy2(str(dst_so), str(backup / "winebus.so.antes-joystick"))
+        # Se reemplaza con rename: lo que ya está abierto (Steam) sigue con la pieza vieja hasta reiniciarlo.
+        shutil.copy2(str(new_sdl), str(deps / (new_sdl.name + ".nuevo")))
+        os.replace(str(deps / (new_sdl.name + ".nuevo")), str(deps / new_sdl.name))
+        link = deps / "libSDL2.dylib"
+        if not link.exists() and not link.is_symlink():
+            os.symlink(new_sdl.name, str(link))
+        shutil.copy2(str(new_so), str(dst_so.with_name("winebus.so.nuevo")))
+        os.replace(str(dst_so.with_name("winebus.so.nuevo")), str(dst_so))
+    except OSError as e:
+        shutil.rmtree(str(tmp), ignore_errors=True)
+        return j.done(1, "No pude copiar las piezas de los joysticks: %s" % e)
+    for f in (dst_so, deps / new_sdl.name):
+        run(["/usr/bin/xattr", "-d", "com.apple.quarantine", str(f)], timeout=60)
+    relocate_dep_paths(eng, deps)
+    shutil.rmtree(str(tmp), ignore_errors=True)
+    if not engine_has_sdl(eng):
+        return j.done(1, "No quedó el soporte de joysticks en el motor.")
+    return j.done(0, "Listo: el motor reconoce joysticks. Si Steam estaba abierto, cerralo y abrilo de nuevo.")
+
+
+def maybe_update_engine_joysticks(eng: Optional[Path]) -> None:
+    """Lanza la actualización de joysticks una sola vez, en segundo plano, si hace falta y se puede."""
+    if not eng or job_running("setup-motor") or job_running("setup-joystick") or job_path("setup-joystick").exists():
+        return
+    if engine_has_sdl(eng):
+        return
+    if not bundled_motor_archive():
+        return
+    try:
+        subprocess.Popen([sys.executable or "/usr/bin/python3", str(Path(__file__).resolve()), "--update-joystick"],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        pass
+
+
 def api_setup(cfg: Dict[str, Any]) -> Dict[str, Any]:
     """Qué falta para jugar en esta Mac. La app muestra el asistente de primer inicio con esto."""
     eng = engine_root()
+    maybe_update_engine_joysticks(eng)
     ctx = resolve_context(cfg) if eng else {"errors": ["sin motor"]}
     steam_dir = ctx.get("steam_dir")
     jobs = [j for j in jobs_all() if str(j.get("key", "")).startswith("setup-")]
@@ -5584,6 +5675,7 @@ def main() -> int:
     ap.add_argument("--support-bundle", action="store_true", help="guarda en el Escritorio un .zip con los registros")
     ap.add_argument("--shortcut", metavar="JUEGO", help="crea en el Escritorio un acceso directo para jugar")
     ap.add_argument("--setup-motor", metavar="ARCHIVO", help="instala el motor desde NeoEngine-motor.tar.xz")
+    ap.add_argument("--update-joystick", action="store_true", help="suma al motor instalado el soporte de joysticks de la app")
     ap.add_argument("--setup-gptk", metavar="DMG", help="instala D3DMetal desde el Game Porting Toolkit de Apple")
     ap.add_argument("--setup-steam", nargs="?", const="cs2", metavar="BOTELLA", help="crea la botella e instala Steam")
     ap.add_argument("--remove-bottle", metavar="BOTELLA", help="borra una botella de prueba")
@@ -5662,6 +5754,8 @@ def main() -> int:
         return 0
     if args.setup_motor:
         return 0 if job_running("setup-motor") else setup_motor(Path(args.setup_motor).expanduser())
+    if args.update_joystick:
+        return 0 if job_running("setup-joystick") else update_engine_joysticks()
     if args.setup_gptk:
         return 0 if job_running("setup-gptk") else setup_gptk(Path(args.setup_gptk).expanduser())
     if args.setup_steam:
