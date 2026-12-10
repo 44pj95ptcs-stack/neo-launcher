@@ -128,6 +128,20 @@ p { margin: 0 0 1em; }
 .lead strong { color: var(--text); }
 .hero__cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 30px 0 18px; }
 .hero__meta { font-size: .86rem; color: var(--muted); line-height: 1.8; }
+.beta {
+  display: inline-flex; align-items: center; gap: 10px; max-width: 100%;
+  margin-top: 14px; padding: 8px 14px 8px 8px; border-radius: 999px;
+  font-size: .86rem; color: var(--text);
+  background: rgba(254,188,46,.07); border: 1px solid rgba(254,188,46,.3);
+  transition: background .2s ease, border-color .2s ease;
+}
+.beta[hidden] { display: none; }
+.beta:hover { text-decoration: none; background: rgba(254,188,46,.13); border-color: rgba(254,188,46,.5); }
+.beta__tag { flex: none; font: 800 .68rem/1 var(--font); letter-spacing: .08em; color: #241a00; background: #febc2e; padding: 5px 8px; border-radius: 999px; }
+.beta__text { color: #ffe2a3; }
+.beta__text strong { color: #fff; font-weight: 600; }
+.beta__go { color: #ffd36b; transition: transform .2s ease; }
+.beta:hover .beta__go { transform: translateX(3px); }
 
 /* ventana de ejemplo */
 .mock {

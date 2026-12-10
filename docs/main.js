@@ -86,6 +86,8 @@
       toggle: "EN", toggleLabel: "Change language to English",
       copied: "Link copiado. ¡Gracias por compartir!",
       noGithub: "Falta poner githubUsuario en config.js",
+      betaPre: "Probá la beta ", betaPost: ": lo más nuevo, todavía en prueba",
+      betaTitle: "Versión de prueba: puede tener errores. La estable es la del botón «Descargar».",
       shareText: "Neo Launcher: juegos de Windows de Steam y Epic en tu Mac con Apple Silicon. Gratis.",
       platforms: {
         cafecito: ["Cafecito", "Desde Argentina · en pesos, con Mercado Pago o tarjeta"],
@@ -99,6 +101,8 @@
       toggle: "ES", toggleLabel: "Cambiar el idioma a español",
       copied: "Link copied. Thanks for sharing!",
       noGithub: "Set githubUsuario in config.js",
+      betaPre: "Try beta ", betaPost: ": the newest features, still in testing",
+      betaTitle: "Test version: it may have bugs. The stable one is under the Download button.",
       shareText: "Neo Launcher: Steam and Epic Windows games on your Apple Silicon Mac. Free.",
       platforms: {
         cafecito: ["Cafecito", "From Argentina · pesos, Mercado Pago or card"],
@@ -200,22 +204,54 @@
     showRelease();
   }
 
-  /* ---------- versión y tamaño: se leen del último Release de GitHub ---------- */
+  /* ---------- versión y tamaño: se leen del último Release estable de GitHub ----------
+     En la misma consulta se busca una beta (Release marcado como «pre-release») más nueva
+     que la estable: si hay, aparece el link «Probá la beta». */
   var release = { version: cfg.version, size: cfg.tamanoDmg };
+  var beta = null;   // { version, url, note }
   function showRelease() {
     document.querySelectorAll("[data-version]").forEach(function (el) { el.textContent = release.version || el.textContent; });
     document.querySelectorAll("[data-size]").forEach(function (el) { el.textContent = release.size || el.textContent; });
+    renderBeta();
+  }
+  function renderBeta() {
+    var a = document.getElementById("beta-link");
+    if (!a) return;
+    if (!beta) { a.hidden = true; return; }
+    var t = a.querySelector(".beta__text");
+    t.textContent = UI[lang].betaPre;
+    var b = document.createElement("strong");
+    b.textContent = beta.version;
+    t.appendChild(b);
+    // La descripción entre paréntesis del nombre del Release está en español: solo se muestra en español.
+    t.appendChild(document.createTextNode(lang === "es" && beta.note ? " · " + beta.note : UI[lang].betaPost));
+    a.href = beta.url;
+    a.title = UI[lang].betaTitle;
+    a.hidden = false;
   }
   function loadRelease() {
     if (!repoUrl || !window.fetch) return;
-    fetch("https://api.github.com/repos/" + ghUser + "/" + ghRepo + "/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+    fetch("https://api.github.com/repos/" + ghUser + "/" + ghRepo + "/releases?per_page=15", { headers: { Accept: "application/vnd.github+json" } })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        if (!d || !d.tag_name) return;
-        release.version = String(d.tag_name).replace(/^v/i, "");
-        (d.assets || []).forEach(function (a) {
-          if (a.name === dmgName && a.size) release.size = Math.round(a.size / 1e6) + " MB";
-        });
+      .then(function (list) {
+        if (!Array.isArray(list)) return;
+        var published = list.filter(function (r) { return r && !r.draft && r.tag_name; });
+        var stable = published.filter(function (r) { return !r.prerelease; })[0];
+        var pre = published.filter(function (r) { return r.prerelease; })[0];
+        if (stable) {
+          release.version = String(stable.tag_name).replace(/^v/i, "");
+          (stable.assets || []).forEach(function (a) {
+            if (a.name === dmgName && a.size) release.size = Math.round(a.size / 1e6) + " MB";
+          });
+        }
+        if (pre && (!stable || new Date(pre.published_at) > new Date(stable.published_at))) {
+          var m = /\(([^)]+)\)\s*$/.exec(pre.name || "");
+          beta = {
+            version: String(pre.tag_name).replace(/^v/i, ""),
+            url: pre.html_url || repoUrl + "/releases/tag/" + encodeURIComponent(pre.tag_name),
+            note: m ? m[1] : ""
+          };
+        }
         showRelease();
       })
       .catch(function () {});
