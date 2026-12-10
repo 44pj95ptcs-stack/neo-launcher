@@ -22,6 +22,10 @@ var kPython: String {
     FileManager.default.isExecutableFile(atPath: kPortablePython) ? kPortablePython : "/usr/bin/python3"
 }
 let kAccent = Color(red: 0.24, green: 0.62, blue: 1.0)    // azul Neo (el mismo del logo)
+let kDonatePink = Color(red: 1.0, green: 0.42, blue: 0.55) // rosa del botón de donar (el mismo de la web)
+/// Donaciones (Cafecito, cobra en Mercado Pago) y página web del proyecto.
+let kDonateURL = URL(string: "https://cafecito.app/neo-engine")!
+let kWebsiteURL = URL(string: "https://44pj95ptcs-stack.github.io/neo-launcher/")!
 
 enum Theme {
     static let background = LinearGradient(
@@ -1236,7 +1240,12 @@ struct ContentView: View {
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 220)
             .safeAreaInset(edge: .top) { SidebarHeader() }
-            .safeAreaInset(edge: .bottom) { SidebarStatus() }
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 0) {
+                    SidebarDonate()
+                    SidebarStatus()
+                }
+            }
         } detail: {
             ZStack(alignment: .bottom) {
                 Group {
@@ -1313,6 +1322,41 @@ struct SidebarHeader: View {
         .padding(.horizontal, 14)
         .padding(.top, 8)
         .padding(.bottom, 6)
+    }
+}
+
+/// Botón para donar, siempre visible abajo en la barra lateral. Abre Cafecito en el navegador.
+struct SidebarDonate: View {
+    @State private var hover = false
+
+    var body: some View {
+        Button {
+            NSWorkspace.shared.open(kDonateURL)
+        } label: {
+            HStack(spacing: 9) {
+                Image(systemName: "heart.fill")
+                    .foregroundColor(kDonatePink)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Apoyar Neo Launcher").font(.caption.weight(.semibold))
+                    Text("Invitame un cafecito").font(.caption2).foregroundColor(.secondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.up.right")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundColor(.secondary)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: 9).fill(kDonatePink.opacity(hover ? 0.17 : 0.09)))
+            .overlay(RoundedRectangle(cornerRadius: 9).stroke(kDonatePink.opacity(0.3), lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .help("Abre la página de donaciones de Neo Launcher (Cafecito) en el navegador")
+        .accessibilityLabel("Apoyar Neo Launcher con una donación")
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
     }
 }
 
@@ -3392,6 +3436,9 @@ struct SettingsView: View {
             Section("Compartir Neo Launcher") {
                 ShareSettings()
             }
+            Section("Apoyar Neo Launcher") {
+                DonateSettings()
+            }
             Section("Ayuda") {
                 HelpSettings()
                 Text("Cada juego tiene sus propios ajustes (MetalFX, FPS, sincronización, opciones de inicio): en la Biblioteca, tocá ⋯ en el juego › Ajustes del juego.")
@@ -3796,6 +3843,33 @@ struct HelpSettings: View {
                     }
                 }
                 .disabled(busy)
+            }
+        }
+    }
+}
+
+struct DonateSettings: View {
+    var body: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Invitame un cafecito")
+                Text("Neo Launcher es gratis y va a seguir así. Si te sirve, una donación ayuda a probar más juegos y a firmar la app con Apple para que abra sin el paso de «Abrir igual». Donar no desbloquea nada: todas las funciones son para todos.")
+                    .font(.caption).foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 6) {
+                Button {
+                    NSWorkspace.shared.open(kDonateURL)
+                } label: {
+                    Label("Donar", systemImage: "heart.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(kDonatePink)
+                .help("Abre Cafecito en el navegador")
+                Button("Página web") { NSWorkspace.shared.open(kWebsiteURL) }
+                    .buttonStyle(.link)
+                    .font(.caption)
             }
         }
     }

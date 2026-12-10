@@ -5102,6 +5102,10 @@ Importante
     de Wine. Neo Launcher los oculta o los ofrece en la nube.
   • Si algo falla: Ajustes › Ayuda › «Crear informe» guarda un .zip con los registros (sin
     contraseñas) para mandarlo a neoengine.launcher@gmail.com.
+
+¿Te sirvió? Neo Launcher es gratis. Si querés apoyarlo, invitame un cafecito:
+  https://cafecito.app/neo-engine
+Página web: https://44pj95ptcs-stack.github.io/neo-launcher/
 """
 
 SHARE_README_EN = """Neo Launcher %(ver)s · Windows games on your Apple Silicon Mac
@@ -5131,6 +5135,10 @@ Good to know
     Neo Launcher hides them or offers them in the cloud.
   • If something fails: Ajustes › Ayuda › "Crear informe" (Settings › Help › Create report) saves a .zip
     with the logs (no passwords) to email to neoengine.launcher@gmail.com.
+
+Did it help? Neo Launcher is free. If you'd like to support it, buy me a coffee:
+  https://cafecito.app/neo-engine
+Website: https://44pj95ptcs-stack.github.io/neo-launcher/
 """
 
 SHARE_PUBLISH = """Cómo publicar Neo Launcher %(ver)s (para vos)

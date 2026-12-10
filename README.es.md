@@ -2,7 +2,7 @@
 
 **Jugá juegos de Windows de Steam y Epic en Macs con Apple Silicon. Gratis y de código abierto.**
 
-[Read in English](README.md)
+[Read in English](README.md) · [Página web](https://44pj95ptcs-stack.github.io/neo-launcher/) · [☕ Invitame un cafecito](https://cafecito.app/neo-engine)
 
 Neo Launcher es una app nativa de macOS que instala, organiza y abre juegos de Windows con su propio motor, **NeoEngine**: Wine compilado desde el código fuente de CrossOver de CodeWeavers, más D3DMetal de Apple para traducir DirectX 11 y 12 a Metal. No necesitás licencia de CrossOver ni usar la Terminal.
 
@@ -87,6 +87,12 @@ AppIcon.icns          Ícono de la app
 - **D3DMetal / Game Porting Toolkit** es de Apple y **no viene incluido**. Cada usuario lo baja de Apple con su propio Apple ID, bajo los términos de la licencia de Apple.
 - **legendary** (cliente de Epic): GPL-3.0.
 - Steam, Epic Games y los nombres de los juegos son marcas de sus respectivos dueños.
+
+## Apoyar el proyecto
+
+Neo Launcher es gratis y lo va a seguir siendo. Si te sirve, podés invitarme un cafecito: ayuda a probar más juegos y a pagar la membresía de Apple Developer para firmar la app, así abre sin el paso de «Abrir igual». Donar no desbloquea nada: todas las funciones son para todos.
+
+☕ **[cafecito.app/neo-engine](https://cafecito.app/neo-engine)** · También está en la app: **Ajustes › Apoyar Neo Launcher**.
 
 ## Cómo colaborar
 
